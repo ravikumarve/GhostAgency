@@ -1,21 +1,97 @@
-MIT License
+# GHOST AGENCY Commercial License
 
-Copyright (c) 2026 Ravi Kumar
+Copyright (c) 2026 Ravi Kumar. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software ("GHOST AGENCY") is licensed, not sold. By purchasing, downloading, or
+using GHOST AGENCY in any form, you agree to the terms below.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+---
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+## 1. Grant of License
+
+Upon a verified purchase, the copyright holder grants you a limited,
+non-exclusive, non-transferable, worldwide license to use GHOST AGENCY according
+to the tier purchased:
+
+### Operator Tier ($500/mo per seat) & Agency Tier ($2,500/mo per seat)
+
+You MAY:
+- Use, run, modify, and deploy GHOST AGENCY for your own internal business purposes
+  and for products or services you operate for your own customers — including
+  AI employee agents (support, sales, content, operations, data) deployed as a
+  workforce-as-a-service.
+- Deploy instances for your own organization and (Agency tier) for client
+  organizations as part of paid engagements, including white-labeled
+  deployments.
+- Modify the source code freely, including agents, providers, and dashboard;
+  modifications are owned by you.
+
+You may NOT:
+- Redistribute, resell, sublicense, publish, or share the source code, in
+  whole or in part, in original or modified form — including as a boilerplate,
+  starter kit, template, scaffold, course material, or competing product.
+- Offer GHOST AGENCY itself (or a derivative whose primary value is the GHOST
+  AGENCY codebase) for sale or free distribution.
+- Remove or obscure copyright, attribution, or license notices embedded in
+  the source files.
+
+---
+
+## 2. Updates
+
+Paid tiers include updates for the duration of an active subscription,
+delivered through the official purchase channel. There is no public repository
+distribution channel for paid tiers.
+
+---
+
+## 3. Team Usage
+
+Each seat covers one operator. Team members and contractors of the licensee
+organization may use GHOST AGENCY under the same license while working for the
+licensee. Sharing the source outside the licensee organization is prohibited.
+
+---
+
+## 4. Ownership
+
+GHOST AGENCY is and remains the exclusive property of Ravi Kumar. This license
+grants usage rights only — no ownership, title, or intellectual property rights
+are transferred except to your own modifications (including custom agents you
+build) as described above.
+
+---
+
+## 5. No Warranty
+
+GHOST AGENCY IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM, OUT OF, OR IN CONNECTION WITH GHOST AGENCY OR ITS USE, INCLUDING ACTIONS
+TAKEN BY AI AGENTS DEPLOYED WITH THIS SOFTWARE.
+
+---
+
+## 6. Termination
+
+This license terminates automatically upon breach of any term (including
+payment failure). Upon termination, you must cease all use and destroy all
+copies of GHOST AGENCY in your possession. Sections 4, 5, and 7 survive
+termination.
+
+---
+
+## 7. Governing Terms
+
+This is the complete agreement between you and the copyright holder
+regarding GHOST AGENCY and supersedes any prior proposals or agreements. Any
+dispute shall be subject to the jurisdiction of the copyright holder's place
+of business.
+
+---
+
+## Contact
+
+License questions, extended/team/enterprise inquiries:
+via the official listing or github.com/ravikumarve
