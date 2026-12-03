@@ -1,10 +1,22 @@
 """Shared test fixtures for Ghost Agency tests."""
 
-import pytest
+import os
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 from fastapi.testclient import TestClient
 
-from ghostagency.api.main import create_app
+# The suite must not depend on the buyer's .env. `init.py` sets GHOST_MOCK_AI=true
+# when no provider key is present, and mock mode short-circuits the very _call_llm
+# failures these tests assert on — so the same tests pass or fail depending on
+# whether the buyer has a key. Both env vars are set before any ghostagency
+# import, and the temp log root keeps the settings DB out of the checkout.
+os.environ["GHOST_MOCK_AI"] = "false"
+os.environ["GHOST_LOG_DIR"] = str(Path(tempfile.mkdtemp(prefix="ghost-tests-")) / "logs")
+
+from ghostagency.api.main import create_app  # noqa: E402
 
 
 @pytest.fixture

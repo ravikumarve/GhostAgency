@@ -15,9 +15,13 @@ def agent():
 
 
 @pytest.fixture
-def mock_nim():
-    """Patch NIMClient.complete to return a canned response."""
-    with patch("ghostagency.integrations.nim_client.NIMClient.complete") as m:
+def mock_llm():
+    """Patch the LLM seam with a canned response.
+
+    The seam, not the provider: the suite must pass with whatever LLM_PROVIDER
+    the buyer has in .env.
+    """
+    with patch("ghostagency.core.base_agent.AIAgent._call_llm") as m:
         m.return_value = (
             "Exciting news! Our new AI platform is transforming businesses. #AI #Innovation"
         )
@@ -25,7 +29,7 @@ def mock_nim():
 
 
 class TestContentSocialMediaAgent:
-    def test_primary_action_returns_string(self, agent, mock_nim):
+    def test_primary_action_returns_string(self, agent, mock_llm):
         """Test that primary_action returns a string response."""
         result = agent.primary_action("linkedin", "AI innovation", "professional")
         assert isinstance(result, str) and len(result) > 0
@@ -45,7 +49,7 @@ class TestContentSocialMediaAgent:
             result = agent.primary_action("twitter", "Product launch", "engaging")
         assert isinstance(result, str)  # Must not raise
 
-    def test_logs_written_on_interaction(self, agent, mock_nim):
+    def test_logs_written_on_interaction(self, agent, mock_llm):
         """Test that interactions are logged."""
         # Mock the logger to avoid file system operations
         with patch.object(agent.logger, "info") as mock_log:
@@ -54,7 +58,7 @@ class TestContentSocialMediaAgent:
             # Check that logger was called
             mock_log.assert_called_once()
 
-    def test_respond_to_comment_returns_string(self, agent, mock_nim):
+    def test_respond_to_comment_returns_string(self, agent, mock_llm):
         """Test that respond_to_comment returns a string."""
         comment = "This looks amazing! When will it be available?"
         response = agent.respond_to_comment(comment, "Product launch announcement")

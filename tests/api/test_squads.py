@@ -1,4 +1,5 @@
 import pytest
+from ghostagency.core.agent_registry import AGENT_REGISTRY
 from fastapi import status
 from unittest.mock import patch
 
@@ -15,7 +16,7 @@ class TestSquadsEndpoints:
 
         assert "squads" in data
         assert "total_agents" in data
-        assert data["total_agents"] == 6
+        assert data["total_agents"] == len(AGENT_REGISTRY)
 
         # Verify squad structure
         squad = data["squads"][0]
@@ -116,14 +117,16 @@ class TestSquadsEndpoints:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
     def test_execute_squad_agent_with_knowledge_base(
-        self, test_client, test_headers, mock_auth, mock_agent_execution
+        self, test_client, test_headers, mock_auth, mock_agent_execution, tmp_path
     ):
-        """Test executing squad agent with knowledge base."""
+        """A real knowledge-base file is loaded and the call succeeds."""
+        kb = tmp_path / "kb.txt"
+        kb.write_text("Refunds: 30 days.")
         payload = {
             "agent_role": "tier1",
             "input": "What's my order status?",
             "client_name": "TestCo",
-            "knowledge_base_path": "/path/to/kb",
+            "knowledge_base_path": str(kb),
         }
 
         response = test_client.post(
@@ -167,9 +170,21 @@ class TestSquadsEndpoints:
 
     def test_squad_execution_error_handling(self, test_client, test_headers, mock_auth):
         """Test error handling when squad agent execution fails."""
-        with patch("ghostagency.core.base_agent.AIAgent.primary_action") as mock:
-            mock.side_effect = Exception("Agent execution failed")
+        class ExplodingAgent:
+            squad = "support"
+            display_name = "Support Tier 1 Agent"
+            price_tier = "$800/mo"
 
+            def __init__(self, client_name, knowledge_base_path=None, model=None):
+                pass
+
+            def primary_action(self, input, **kwargs):
+                raise RuntimeError("Agent execution failed")
+
+        with patch.dict(
+            "ghostagency.api.routes.squads.AGENT_REGISTRY",
+            {"support-tier1": ExplodingAgent},
+        ):
             payload = {"agent_role": "tier1", "input": "Test input"}
             response = test_client.post(
                 "/api/v1/squads/support/execute", json=payload, headers=test_headers

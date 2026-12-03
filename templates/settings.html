@@ -122,8 +122,8 @@
             <label class="form-label" for="llm_provider">Provider</label>
             <select name="llm_provider" id="llm_provider" class="form-input">
                 <option value="openai" {% if settings.get("llm_provider") == "openai" %}selected{% endif %}>OpenAI (GPT-4o, GPT-4, GPT-3.5)</option>
-                <option value="anthropic" {% if settings.get("llm_provider") == "anthropic" %}selected{% endif %}>Anthropic (Claude 3.5 Sonnet, Haiku)</option>
-                <option value="gemini" {% if settings.get("llm_provider") == "gemini" %}selected{% endif %}>Google Gemini (Gemini 1.5 Pro, Flash)</option>
+                <option value="anthropic" {% if settings.get("llm_provider") == "anthropic" %}selected{% endif %}>Anthropic (Claude Sonnet 4, Haiku)</option>
+                <option value="gemini" {% if settings.get("llm_provider") == "gemini" %}selected{% endif %}>Google Gemini (Gemini 2.5 Flash, Pro)</option>
                 <option value="nim" {% if settings.get("llm_provider") == "nim" %}selected{% endif %}>NVIDIA NIM (testing/internal)</option>
                 <option value="ollama" {% if settings.get("llm_provider") == "ollama" %}selected{% endif %}>Ollama (local, CPU)</option>
             </select>
@@ -169,7 +169,7 @@
         <div class="settings-row">
             <label class="form-label" for="anthropic_model">Model</label>
             <input class="form-input" type="text" name="anthropic_model" id="anthropic_model"
-                   value="{{ settings.get('anthropic_model', 'claude-3-5-sonnet-20241022') }}">
+                   value="{{ settings.get('anthropic_model', 'claude-sonnet-4-20250514') }}">
         </div>
         <div class="settings-row">
             <label class="form-label" for="anthropic_base_url">Base URL</label>
@@ -193,7 +193,7 @@
         <div class="settings-row">
             <label class="form-label" for="gemini_model">Model</label>
             <input class="form-input" type="text" name="gemini_model" id="gemini_model"
-                   value="{{ settings.get('gemini_model', 'gemini-1.5-pro') }}">
+                   value="{{ settings.get('gemini_model', 'gemini-2.5-flash') }}">
         </div>
         <div class="settings-row">
             <label class="form-label" for="gemini_base_url">Base URL</label>

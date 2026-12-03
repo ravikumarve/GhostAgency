@@ -16,15 +16,19 @@ def agent():
 
 
 @pytest.fixture
-def mock_nim():
-    """Patch NIMClient.complete to return a canned response."""
-    with patch("ghostagency.integrations.nim_client.NIMClient.complete") as m:
+def mock_llm():
+    """Patch the LLM seam with a canned response.
+
+    The seam, not the provider: the suite must pass with whatever LLM_PROVIDER
+    the buyer has in .env.
+    """
+    with patch("ghostagency.core.base_agent.AIAgent._call_llm") as m:
         m.return_value = "Code review: No critical issues found."
         yield m
 
 
 class TestDevCodeReviewAgent:
-    def test_primary_action_returns_string(self, agent, mock_nim):
+    def test_primary_action_returns_string(self, agent, mock_llm):
         """Test that primary_action returns a string response."""
         result = agent.primary_action("def hello(): print('hi')")
         assert isinstance(result, str) and len(result) > 0
@@ -44,15 +48,17 @@ class TestDevCodeReviewAgent:
 
     def test_llm_failure_returns_error_message(self, agent):
         """Test that LLM failure returns a fallback error message."""
-        with patch("ghostagency.integrations.nim_client.NIMClient.complete") as m:
+        with patch("ghostagency.core.base_agent.AIAgent._call_llm") as m:
             m.side_effect = Exception("LLM connection failed")
             result = agent.primary_action("def foo(): pass")
         assert isinstance(result, str) and len(result) > 0
         assert "apologize" in result.lower() or "technical difficulties" in result.lower()
 
-    def test_primary_action_with_language_param(self, agent, mock_nim):
+    def test_primary_action_with_language_param(self, agent, mock_llm):
         """Test primary_action with a different language."""
-        result = agent.primary_action("function hello() { console.log('hi'); }", language="javascript")
+        result = agent.primary_action(
+            "function hello() { console.log('hi'); }", language="javascript"
+        )
         assert isinstance(result, str) and len(result) > 0
 
     def test_get_role_prompt_returns_string(self, agent):

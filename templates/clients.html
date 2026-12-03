@@ -6,13 +6,18 @@
 {% import "macros/cards.html" as cards %}
 <h2 class="card-header mb-2">CLIENT MANAGEMENT</h2>
 
+<div class="sample-note">
+    <b>WORKSPACE STORE</b>
+    <span>Client records below are persisted in SQLite (<code>data/settings.db</code>) and seeded with sample accounts on first run. Real per-client agent audit logs live in <code>logs/&lt;client&gt;/&lt;agent&gt;/</code>.</span>
+</div>
+
 <!-- Client Stats -->
 <div class="grid grid-4 mb-2">
     {{ cards.stat_card("TOTAL CLIENTS", clients|length) }}
     {{ cards.stat_card("ACTIVE CLIENTS", active_clients) }}
     {{ cards.stat_card("TRIAL CLIENTS", trial_clients) }}
     <div class="card">
-        <div class="card-header">REVENUE</div>
+        <div class="card-header">MRR ESTIMATE</div>
         <div class="text-center text-mono-lg">${{ "%.2f"|format(total_revenue) }}</div>
     </div>
 </div>
@@ -27,9 +32,17 @@
     <td>{{ cards.status_badge(client.status) }}</td>
     <td>{{ client.created_date }}</td>
     <td>
-        <button class="btn">VIEW</button>
-        <button class="btn btn-blue">EDIT</button>
-        <button class="btn btn-red">DELETE</button>
+        <div class="flex gap-1 flex-wrap">
+            <button type="button" class="btn"
+                    onclick="openClientModal('{{ client.name|e }}', '{{ client.plan|upper }}', '{{ client.agent_count }}', '{{ client.status|upper }}', '{{ client.created_date }}')">
+                VIEW
+            </button>
+            {% if client.id %}
+            <form method="POST" action="/clients/{{ client.id }}/delete" style="display: inline;">
+                <button type="submit" class="btn btn-red">DELETE</button>
+            </form>
+            {% endif %}
+        </div>
     </td>
 </tr>
 {% endfor %}
@@ -41,24 +54,61 @@
     <form method="POST" action="/clients/add" class="mt-1">
         <div class="grid grid-3">
             <div class="form-group">
-                <label class="form-label">CLIENT NAME</label>
-                <input type="text" class="form-input" name="client_name" required>
+                <label class="form-label" for="client_name">CLIENT NAME</label>
+                <input id="client_name" type="text" class="form-input" name="client_name" placeholder="e.g. Northstar Dental" required>
             </div>
             <div class="form-group">
-                <label class="form-label">PLAN</label>
-                <select class="form-input" name="plan">
-                    <option value="enterprise">ENTERPRISE</option>
-                    <option value="business">BUSINESS</option>
-                    <option value="starter">STARTER</option>
-                    <option value="trial">TRIAL</option>
+                <label class="form-label" for="client_plan">PLAN</label>
+                <select id="client_plan" class="form-input" name="plan">
+                    <option value="enterprise">ENTERPRISE ($600/seat)</option>
+                    <option value="business">BUSINESS ($300/seat)</option>
+                    <option value="starter">STARTER ($150/seat)</option>
+                    <option value="trial">TRIAL ($0)</option>
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label">INITIAL AGENTS</label>
-                <input type="number" class="form-input" name="agent_count" value="1" min="1" max="50">
+                <label class="form-label" for="agent_count">INITIAL AGENTS</label>
+                <input id="agent_count" type="number" class="form-input" name="agent_count" value="1" min="1" max="50">
             </div>
         </div>
         <button type="submit" class="btn btn-blue">CREATE CLIENT</button>
     </form>
 </div>
+
+<!-- Client View Modal -->
+<div id="client-view-modal" class="ga-modal" hidden>
+    <div class="ga-modal-backdrop" onclick="closeModal('client-view-modal')"></div>
+    <div class="ga-modal-dialog card">
+        <div class="flex-between mb-1">
+            <div id="client-modal-name" class="card-header" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">CLIENT</div>
+            <button type="button" class="btn" onclick="closeModal('client-view-modal')">CLOSE</button>
+        </div>
+        <div class="data-grid mt-1">
+            <span class="data-label">PLAN:</span>
+            <span id="client-modal-plan" class="data-value"></span>
+            <span class="data-label">AGENTS:</span>
+            <span id="client-modal-agents" class="data-value"></span>
+            <span class="data-label">STATUS:</span>
+            <span id="client-modal-status" class="data-value"></span>
+            <span class="data-label">CREATED:</span>
+            <span id="client-modal-created" class="data-value"></span>
+            <span class="data-label">LOG PATH:</span>
+            <span id="client-modal-logpath" class="data-value"></span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openClientModal(name, plan, agents, status, created) {
+    document.getElementById('client-modal-name').textContent = name.toUpperCase();
+    document.getElementById('client-modal-plan').textContent = plan;
+    document.getElementById('client-modal-agents').textContent = agents;
+    document.getElementById('client-modal-status').textContent = status;
+    document.getElementById('client-modal-created').textContent = created;
+    document.getElementById('client-modal-logpath').textContent = 'logs/' + name + '/<agent_slug>/';
+    openModal('client-view-modal');
+}
+</script>
 {% endblock %}

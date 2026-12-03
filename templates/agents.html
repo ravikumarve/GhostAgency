@@ -7,37 +7,41 @@
 <h2 class="card-header mb-2">AGENT MANAGEMENT</h2>
 
 <!-- Search and Filter -->
-<div class="card mb-2">
+<form method="GET" action="/agents" class="card mb-2">
     <div class="grid grid-4">
         <div class="form-group">
-            <label class="form-label">SEARCH</label>
-            <input type="text" class="form-input" placeholder="Agent name...">
+            <label class="form-label" for="filter-q">SEARCH</label>
+            <input id="filter-q" name="q" type="text" class="form-input" placeholder="Agent name or slug..." value="{{ filter_q|default('') }}">
         </div>
         <div class="form-group">
-            <label class="form-label">SQUAD</label>
-            <select class="form-input">
+            <label class="form-label" for="filter-squad">SQUAD</label>
+            <select id="filter-squad" name="squad" class="form-input">
                 <option value="">ALL SQUADS</option>
                 {% for squad in squads %}
-                <option value="{{ squad }}">{{ squad|upper }}</option>
+                <option value="{{ squad }}" {% if filter_squad == squad %}selected{% endif %}>{{ squad|upper }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label class="form-label">STATUS</label>
-            <select class="form-input">
+            <label class="form-label" for="filter-status">STATUS</label>
+            <select id="filter-status" name="status" class="form-input">
                 <option value="">ALL STATUS</option>
-                <option value="online">ONLINE</option>
-                <option value="offline">OFFLINE</option>
+                <option value="online" {% if filter_status == 'online' %}selected{% endif %}>ONLINE</option>
+                <option value="offline" {% if filter_status == 'offline' %}selected{% endif %}>OFFLINE</option>
             </select>
         </div>
-        <div class="form-group align-end">
-            <button class="btn btn-blue">APPLY FILTERS</button>
+        <div class="form-group align-end flex gap-1">
+            <button type="submit" class="btn btn-blue">APPLY FILTERS</button>
+            {% if filter_q or filter_squad or filter_status %}
+            <a href="/agents" class="btn">RESET</a>
+            {% endif %}
         </div>
     </div>
-</div>
+</form>
 
 <!-- Agents Table -->
 {% call cards.glass_table(['SLUG', 'DISPLAY NAME', 'SQUAD', 'PRICE TIER', 'STATUS', 'ACTIONS']) %}
+{% if agents %}
 {% for agent in agents %}
 <tr>
     <td>{{ agent.slug }}</td>
@@ -46,27 +50,122 @@
     <td>{{ agent.price_tier }}</td>
     <td>{{ cards.status_badge(agent.status) }}</td>
     <td>
-        <button class="btn">VIEW</button>
-        <button class="btn btn-blue">EDIT</button>
-        {% if agent.status == "online" %}
-        <button class="btn btn-red">DISABLE</button>
-        {% else %}
-        <button class="btn btn-blue">ENABLE</button>
-        {% endif %}
+        <div class="flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-blue"
+                    onclick="openRunModal('{{ agent.slug }}', '{{ agent.display_name|e }}', '{{ agent.squad }}', '{{ agent.price_tier }}')">
+                RUN AGENT
+            </button>
+        </div>
     </td>
 </tr>
 {% endfor %}
+{% else %}
+<tr>
+    <td colspan="6" class="text-center text-dim">No agents matched the selected filters. <a href="/agents" style="color: var(--accent-gold);">Reset filters</a></td>
+</tr>
+{% endif %}
 {% endcall %}
 
-<!-- Pagination -->
-<div class="card mt-1">
-    <div class="flex-between">
+<!-- Count Summary -->
+<div class="card mt-1" style="min-height: auto;">
+    <div class="flex-between flex-wrap gap-1">
         <span class="data-label">SHOWING {{ agents|length }} OF {{ total_agents }} AGENTS</span>
-        <div>
-            <button class="btn">PREV</button>
-            <span class="data-value mx-1">PAGE 1</span>
-            <button class="btn">NEXT</button>
+        <a href="/api/v1/docs#/agents" class="btn">REST API SCHEMA</a>
+    </div>
+</div>
+
+<!-- Interactive Test Execution Modal -->
+<div id="agent-run-modal" class="ga-modal" hidden>
+    <div class="ga-modal-backdrop" onclick="closeModal('agent-run-modal')"></div>
+    <div class="ga-modal-dialog card">
+        <div class="flex-between mb-1">
+            <div>
+                <div id="run-modal-title" class="card-header" style="margin-bottom: 0.25rem; border-bottom: none; padding-bottom: 0;">RUN AGENT</div>
+                <div id="run-modal-meta" class="data-label"></div>
+            </div>
+            <button type="button" class="btn" onclick="closeModal('agent-run-modal')">CLOSE</button>
+        </div>
+        <form id="agent-run-form" onsubmit="submitAgentRun(event)">
+            <input type="hidden" id="run-agent-slug" value="">
+            <div class="form-group">
+                <label class="form-label" for="run-client-name">CLIENT NAME</label>
+                <input id="run-client-name" type="text" class="form-input" value="AcmeCorp" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="run-prompt-input">TASK / PROMPT</label>
+                <textarea id="run-prompt-input" rows="3" class="form-input" placeholder="Enter a prompt for this agent..." required></textarea>
+            </div>
+            <div class="flex gap-1 flex-wrap mb-1">
+                <button type="submit" id="run-submit-btn" class="btn btn-primary">EXECUTE AGENT</button>
+            </div>
+        </form>
+        <div id="run-output-wrap" hidden>
+            <div class="form-label mt-1">RESPONSE</div>
+            <pre id="run-output-box" class="ga-code-box"></pre>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SAMPLE_PROMPTS = {
+    'support-tier1': 'Where is my order? It has been 5 days since shipping.',
+    'support-tier2': 'Webhook signature verification is failing with 401 after key rotation.',
+    'support-billing': 'Can you switch our AcmeCorp plan from Starter to Business?',
+    'sales-qualification': 'Inbound lead: Jane Smith, CTO at Acme Corp, $50K budget, Q2 timeline.',
+    'content-social-media': 'Announce our new 24/7 AI employee platform for agencies.',
+    'ops-executive-assistant': 'Summarize Q3 expansion priorities into 3 action items for the CEO.',
+    'data-research': 'Benchmark AI agent agency pricing models in 2026.',
+    'dev-code-review': 'def add(a, b): return eval(f"{a} + {b}")',
+    'finance-invoicing': 'Draft an invoice summary for 3 AI support seats at $800/mo.',
+    'hr-recruiting': 'Screen a senior Python/FastAPI backend engineer with 5 years experience.',
+    'legal-contract-review': 'Review mutual NDA with 24-month confidentiality and Delaware governing law.',
+    'custom-generic': 'Create a 3-step client onboarding checklist for a new SaaS customer.'
+};
+
+function openRunModal(slug, name, squad, price) {
+    document.getElementById('run-agent-slug').value = slug;
+    document.getElementById('run-modal-title').textContent = name.toUpperCase();
+    document.getElementById('run-modal-meta').textContent = slug + ' · ' + squad.toUpperCase() + ' · ' + price;
+    document.getElementById('run-prompt-input').value = SAMPLE_PROMPTS[slug] || 'Help me with a client task.';
+    document.getElementById('run-output-wrap').hidden = true;
+    document.getElementById('run-output-box').textContent = '';
+    openModal('agent-run-modal');
+}
+
+async function submitAgentRun(event) {
+    event.preventDefault();
+    const slug = document.getElementById('run-agent-slug').value;
+    const clientName = document.getElementById('run-client-name').value;
+    const input = document.getElementById('run-prompt-input').value;
+    const btn = document.getElementById('run-submit-btn');
+    const outWrap = document.getElementById('run-output-wrap');
+    const outBox = document.getElementById('run-output-box');
+
+    btn.disabled = true;
+    btn.textContent = 'RUNNING...';
+    outWrap.hidden = false;
+    outBox.textContent = 'Executing ' + slug + '...';
+
+    try {
+        const res = await fetch('/dashboard/agents/' + encodeURIComponent(slug) + '/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ input: input, client_name: clientName })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            outBox.textContent = 'ERROR (' + res.status + '): ' + (data.detail || JSON.stringify(data));
+        } else {
+            outBox.textContent = data.result;
+        }
+    } catch (err) {
+        outBox.textContent = 'Request failed: ' + err.message;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'EXECUTE AGENT';
+    }
+}
+</script>
 {% endblock %}

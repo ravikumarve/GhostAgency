@@ -66,4 +66,5 @@ Your role:
 - Flag compliance and regulatory concerns
 - Maintain strict confidentiality
 
-Note: You provide analysis and recommendations only. Final legal decisions must be made by a qualified attorney."""
+Note: You provide analysis and recommendations only.
+Final legal decisions must be made by a qualified attorney."""

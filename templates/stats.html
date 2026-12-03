@@ -6,9 +6,14 @@
 {% import "macros/cards.html" as cards %}
 <h2 class="card-header mb-2">USAGE STATISTICS</h2>
 
+<div class="sample-note">
+    <b>SAMPLE TELEMETRY</b>
+    <span>This page renders representative benchmark telemetry so usage charts and exports are testable before connecting external analytics. Real per-client audit logs are stored in <code>logs/&lt;client&gt;/&lt;agent&gt;/</code>.</span>
+</div>
+
 <!-- Summary Cards -->
 <div class="grid grid-4 mb-2">
-    {{ cards.stat_card("TOTAL REQUESTS", stats.total_requests, "LAST 30 DAYS") }}
+    {{ cards.stat_card("TOTAL REQUESTS", stats.total_requests, stats.label|default("LAST 30 DAYS")) }}
     <div class="card">
         <div class="card-header">AVG RESPONSE</div>
         <div class="text-center text-mono-hero">{{ "%.2f"|format(stats.avg_response_time) }}s</div>
@@ -19,12 +24,12 @@
 </div>
 
 <!-- Time Period Selector -->
-<div class="card mb-2">
+<div class="card mb-2" style="min-height: auto;">
     <div class="grid grid-4">
-        <button class="btn {% if period == '24h' %}btn-blue{% endif %}">24H</button>
-        <button class="btn {% if period == '7d' %}btn-blue{% endif %}">7D</button>
-        <button class="btn {% if period == '30d' %}btn-blue{% endif %}">30D</button>
-        <button class="btn {% if period == '90d' %}btn-blue{% endif %}">90D</button>
+        <a href="/stats?period=24h" class="btn {% if period == '24h' %}btn-blue{% endif %}">24H</a>
+        <a href="/stats?period=7d" class="btn {% if period == '7d' %}btn-blue{% endif %}">7D</a>
+        <a href="/stats?period=30d" class="btn {% if period == '30d' %}btn-blue{% endif %}">30D</a>
+        <a href="/stats?period=90d" class="btn {% if period == '90d' %}btn-blue{% endif %}">90D</a>
     </div>
 </div>
 
@@ -32,9 +37,20 @@
 <div class="grid grid-2">
     <!-- Requests Over Time -->
     <div class="card">
-        <div class="card-header">REQUESTS OVER TIME</div>
-        <div class="chart-placeholder">
-            <div class="chart-label">CHART: Requests by hour/day</div>
+        <div class="card-header">REQUESTS OVER TIME ({{ period|upper }})</div>
+        <div class="chart-placeholder" style="padding: 1.25rem; flex-direction: column; justify-content: flex-end;">
+            {% set series = stats.series|default([3100, 3400, 3900, 4200, 4500, 4800]) %}
+            {% set max_v = series|max if series else 1 %}
+            <svg viewBox="0 0 360 160" width="100%" height="200" aria-label="Requests over time bar chart">
+                {% for val in series %}
+                {% set bar_h = ((val / max_v) * 125)|int %}
+                {% set bw = (320 / (series|length))|int %}
+                {% set x = 20 + loop.index0 * bw %}
+                <rect x="{{ x + 3 }}" y="{{ 140 - bar_h }}" width="{{ bw - 6 }}" height="{{ bar_h }}" rx="4" fill="#f59e0b" opacity="0.88" />
+                {% endfor %}
+                <line x1="16" y1="142" x2="344" y2="142" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+            </svg>
+            <div class="chart-label">Throughput buckets ({{ period|upper }})</div>
         </div>
         <div class="data-grid">
             <span class="data-label">PEAK:</span>
@@ -47,8 +63,23 @@
     <!-- Response Time Distribution -->
     <div class="card">
         <div class="card-header">RESPONSE TIME DISTRIBUTION</div>
-        <div class="chart-placeholder">
-            <div class="chart-label">CHART: Response time histogram</div>
+        <div class="chart-placeholder" style="padding: 1.25rem; flex-direction: column; justify-content: flex-end;">
+            <svg viewBox="0 0 360 160" width="100%" height="200" aria-label="Response latency percentiles">
+                {% set lat_max = stats.p99_response_time if stats.p99_response_time else 15 %}
+                {% set h50 = ((stats.p50_response_time / lat_max) * 120)|int %}
+                {% set havg = ((stats.avg_response_time / lat_max) * 120)|int %}
+                {% set h95 = ((stats.p95_response_time / lat_max) * 120)|int %}
+                {% set h99 = ((stats.p99_response_time / lat_max) * 120)|int %}
+                <rect x="40" y="{{ 135 - h50 }}" width="55" height="{{ h50 }}" rx="4" fill="#10b981" />
+                <text x="67" y="152" fill="#9ca3af" font-size="11" text-anchor="middle">P50</text>
+                <rect x="115" y="{{ 135 - havg }}" width="55" height="{{ havg }}" rx="4" fill="#fbbf24" />
+                <text x="142" y="152" fill="#9ca3af" font-size="11" text-anchor="middle">AVG</text>
+                <rect x="190" y="{{ 135 - h95 }}" width="55" height="{{ h95 }}" rx="4" fill="#f59e0b" />
+                <text x="217" y="152" fill="#9ca3af" font-size="11" text-anchor="middle">P95</text>
+                <rect x="265" y="{{ 135 - h99 }}" width="55" height="{{ h99 }}" rx="4" fill="#ef4444" />
+                <text x="292" y="152" fill="#9ca3af" font-size="11" text-anchor="middle">P99</text>
+            </svg>
+            <div class="chart-label">Latency percentiles (seconds)</div>
         </div>
         <div class="data-grid">
             <span class="data-label">P50:</span>
@@ -88,12 +119,12 @@
 {% endcall %}
 
 <!-- Export Options -->
-<div class="card mt-1">
+<div class="card mt-1" style="min-height: auto;">
     <div class="card-header">DATA EXPORT</div>
     <div class="grid grid-3 mt-1">
-        <button class="btn">EXPORT CSV</button>
-        <button class="btn">EXPORT JSON</button>
-        <button class="btn btn-blue">GENERATE REPORT</button>
+        <a href="/stats/export?period={{ period }}&amp;format=csv" class="btn">EXPORT CSV</a>
+        <a href="/stats/export?period={{ period }}&amp;format=json" class="btn">EXPORT JSON</a>
+        <button type="button" class="btn btn-blue" onclick="window.print()">PRINT / PDF REPORT</button>
     </div>
 </div>
 {% endblock %}

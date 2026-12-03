@@ -18,11 +18,12 @@ class OpsExecutiveAssistantAgent(AIAgent):
     def __init__(
         self,
         client_name: str,
-        executive_name: str,
+        executive_name: str = "Executive",
         preferences_path: Optional[str] = None,
+        knowledge_base_path: Optional[str] = None,
         model: Optional[str] = None,
     ) -> None:
-        super().__init__(client_name, None, model)
+        super().__init__(client_name, knowledge_base_path, model)
         self.executive_name = executive_name
         self.preferences = self._load_file(preferences_path) if preferences_path else ""
 
@@ -39,6 +40,21 @@ class OpsExecutiveAssistantAgent(AIAgent):
             return self.summarize_meeting(kwargs.get("meeting_notes", ""))
         elif task_type == "research_topic":
             return self.research_topic(kwargs.get("topic", ""), kwargs.get("depth", "brief"))
+        elif task_type.strip():
+            prompt = (
+                f"Executive request for {self.executive_name}: {task_type}\n\n"
+                "Provide a concise, actionable executive assistant response:"
+            )
+            try:
+                response = self._call_llm(prompt)
+                self._log_interaction("executive_task", task_type[:100], response)
+                return response
+            except Exception as e:
+                self._log_interaction("executive_task_error", task_type[:100], str(e))
+                return (
+                    "I apologize, but I'm experiencing technical difficulties "
+                    "handling this executive request. Please try again later."
+                )
         else:
             return f"I'm sorry, I don't support the task type '{task_type}' yet."
 

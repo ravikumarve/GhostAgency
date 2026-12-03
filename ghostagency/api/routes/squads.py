@@ -3,11 +3,22 @@ from __future__ import annotations
 from typing import Dict
 from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from ghostagency.core.agent_registry import AGENT_REGISTRY
 from ghostagency.api.middleware.auth import auth_scheme
 
 router = APIRouter(tags=["squads"])
+
+
+def _squash(value: str) -> str:
+    """Compare roles the way a human types them: 'tier1', 'tier 1', 'Tier-1' are one thing."""
+    return "".join(ch for ch in value.lower() if ch.isalnum())
+
+
+def _matches_role(agent_role: str, slug: str, display_name: str) -> bool:
+    role = _squash(agent_role)
+    return bool(role) and (role in _squash(slug) or role in _squash(display_name))
 
 
 @router.get("/squads")
@@ -71,22 +82,32 @@ async def get_squad_agents(squad_name: str, _: str = Depends(auth_scheme)) -> JS
     )
 
 
+class SquadExecuteRequest(BaseModel):
+    """Body for POST /squads/{squad}/execute."""
+
+    agent_role: str
+    input: str
+    client_name: str = "default-client"
+    knowledge_base_path: str | None = None
+
+
 @router.post("/squads/{squad_name}/execute")
 async def execute_squad_agent(
     squad_name: str,
-    agent_role: str,
-    input: str,
-    client_name: str = "default-client",
-    knowledge_base_path: str | None = None,
+    payload: SquadExecuteRequest,
     _: str = Depends(auth_scheme),
 ) -> JSONResponse:
     """Execute the first agent found in a squad that matches a role pattern."""
+    agent_role = payload.agent_role
+    input = payload.input
+    client_name = payload.client_name
+    knowledge_base_path = payload.knowledge_base_path
     matching_agents = []
 
     for slug, agent_class in AGENT_REGISTRY.items():
         if (
             agent_class.squad == squad_name
-            and agent_role.lower() in agent_class.display_name.lower()
+            and _matches_role(agent_role, slug, agent_class.display_name)
         ):
             matching_agents.append((slug, agent_class))
 
@@ -98,12 +119,22 @@ async def execute_squad_agent(
 
     # Use the first matching agent
     agent_slug, agent_class = matching_agents[0]
-    agent_instance = agent_class(
-        client_name=client_name,
-        knowledge_base_path=knowledge_base_path,
-    )
-
-    result = agent_instance.primary_action(input)
+    try:
+        agent_instance = agent_class(
+            client_name=client_name,
+            knowledge_base_path=knowledge_base_path,
+        )
+        result = agent_instance.primary_action(input)
+    except FileNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Knowledge base not found: {e}",
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Agent execution failed: {e}",
+        )
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,

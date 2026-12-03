@@ -39,6 +39,16 @@ def _init_table(conn: sqlite3.Connection) -> None:
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS clients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            plan TEXT NOT NULL DEFAULT 'starter',
+            agent_count INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_date TEXT NOT NULL
+        )"""
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -162,3 +172,70 @@ def get_effective(prefix: str = "") -> dict[str, str]:
     result.update(db_overrides)
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# Client workspace store (for /clients dashboard CRUD)
+# ---------------------------------------------------------------------------
+
+_DEFAULT_CLIENTS = [
+    ("Acme Corp", "enterprise", 15, "active", "2024-01-15"),
+    ("Beta Labs", "business", 8, "active", "2024-02-20"),
+    ("Gamma Tech", "starter", 3, "trial", "2024-03-10"),
+    ("Delta Solutions", "enterprise", 12, "active", "2024-01-28"),
+]
+
+
+def _seed_clients_if_empty(conn: sqlite3.Connection) -> None:
+    count = conn.execute("SELECT COUNT(*) FROM clients").fetchone()[0]
+    if count == 0 and not get("clients_seeded"):
+        conn.executemany(
+            "INSERT INTO clients (name, plan, agent_count, status, created_date)"
+            " VALUES (?, ?, ?, ?, ?)",
+            _DEFAULT_CLIENTS,
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('clients_seeded', '1')"
+        )
+        conn.commit()
+
+
+def list_clients() -> list[dict]:
+    """Return all dashboard clients (seeds defaults once on fresh DB)."""
+    conn = _get_conn()
+    _seed_clients_if_empty(conn)
+    rows = conn.execute(
+        "SELECT id, name, plan, agent_count, status, created_date FROM clients ORDER BY id DESC"
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_client(name: str, plan: str, agent_count: int, status: str = "active") -> dict:
+    """Create a client entry and return it."""
+    from datetime import date
+
+    conn = _get_conn()
+    _seed_clients_if_empty(conn)
+    created = date.today().isoformat()
+    cur = conn.execute(
+        "INSERT INTO clients (name, plan, agent_count, status, created_date)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (name, plan, max(1, agent_count), status, created),
+    )
+    conn.commit()
+    return {
+        "id": cur.lastrowid,
+        "name": name,
+        "plan": plan,
+        "agent_count": max(1, agent_count),
+        "status": status,
+        "created_date": created,
+    }
+
+
+def delete_client(client_id: int) -> None:
+    """Delete a client entry by ID."""
+    conn = _get_conn()
+    _seed_clients_if_empty(conn)
+    conn.execute("DELETE FROM clients WHERE id = ?", (client_id,))
+    conn.commit()

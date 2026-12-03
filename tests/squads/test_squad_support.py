@@ -39,15 +39,19 @@ def billing_agent():
 
 
 @pytest.fixture
-def mock_nim():
-    """Patch NIMClient.complete to return a canned response."""
-    with patch("ghostagency.integrations.nim_client.NIMClient.complete") as m:
+def mock_llm():
+    """Patch the LLM seam with a canned response.
+
+    The seam, not the provider: the suite must pass with whatever LLM_PROVIDER
+    the buyer has in .env.
+    """
+    with patch("ghostagency.core.base_agent.AIAgent._call_llm") as m:
         m.return_value = "Your issue has been resolved."
         yield m
 
 
 class TestSupportTier1Agent:
-    def test_primary_action_returns_string(self, tier1_agent, mock_nim):
+    def test_primary_action_returns_string(self, tier1_agent, mock_llm):
         """Test that primary_action returns a string response."""
         result = tier1_agent.primary_action("Where is my order?")
         assert isinstance(result, str) and len(result) > 0
@@ -67,7 +71,7 @@ class TestSupportTier1Agent:
             result = tier1_agent.primary_action("Hello")
         assert isinstance(result, str)  # Must not raise
 
-    def test_logs_written_on_interaction(self, tier1_agent, mock_nim):
+    def test_logs_written_on_interaction(self, tier1_agent, mock_llm):
         """Test that interactions are logged."""
         # Mock the logger to avoid file system operations
         with patch.object(tier1_agent.logger, "info") as mock_log:
@@ -94,7 +98,7 @@ class TestSupportTier1Agent:
 
 
 class TestSupportTier2Agent:
-    def test_primary_action_returns_string(self, tier2_agent, mock_nim):
+    def test_primary_action_returns_string(self, tier2_agent, mock_llm):
         """Test that primary_action returns a string response."""
         result = tier2_agent.primary_action(
             "Complex technical issue", escalated_from="support-tier1"
@@ -135,7 +139,7 @@ class TestSupportTier2Agent:
         assert "TestCo" in prompt
         assert "Tier 2 Support Agent" in prompt
 
-    def test_escalation_with_context(self, tier2_agent, mock_nim):
+    def test_escalation_with_context(self, tier2_agent, mock_llm):
         """Test that escalation context is handled properly."""
         result = tier2_agent.primary_action(
             "Critical system bug",
@@ -146,7 +150,7 @@ class TestSupportTier2Agent:
 
 
 class TestSupportBillingAgent:
-    def test_primary_action_returns_string(self, billing_agent, mock_nim):
+    def test_primary_action_returns_string(self, billing_agent, mock_llm):
         """Test that primary_action returns a string response."""
         result = billing_agent.primary_action("I need help with my invoice")
         assert isinstance(result, str) and len(result) > 0
@@ -201,7 +205,7 @@ class TestSupportBillingAgent:
         assert billing_agent.display_name == "Support Billing Agent"
         assert billing_agent.price_tier == "$700/month"
 
-    def test_escalation_with_billing_contact(self, billing_agent, mock_nim):
+    def test_escalation_with_billing_contact(self, billing_agent, mock_llm):
         """Test that billing escalation works with contact email."""
         billing_agent.billing_contact_email = "specialist@testco.com"
         result = billing_agent.primary_action("I need to dispute a fraudulent charge")

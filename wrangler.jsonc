@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "ghostagency",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./.cf-out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "vars": {
+    "BACKEND_URL": "https://ghostagency-backend.onrender.com"
+  }
+}

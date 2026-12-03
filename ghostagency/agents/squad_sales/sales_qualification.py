@@ -21,17 +21,30 @@ class SalesQualificationAgent(AIAgent):
         client_name: str,
         company_info_path: Optional[str] = None,
         product_info_path: Optional[str] = None,
+        knowledge_base_path: Optional[str] = None,
         model: Optional[str] = None,
     ) -> None:
-        super().__init__(client_name, None, model)
+        super().__init__(client_name, knowledge_base_path, model)
         self.company_info = self._load_file(company_info_path)
         self.product_info = self._load_file(product_info_path)
 
-    def primary_action(self, lead_info: Dict[str, Any]) -> str:
+    def primary_action(self, lead_info: Dict[str, Any] | str) -> str:
         """Qualify an inbound lead and provide analysis."""
+        import json
+
+        if isinstance(lead_info, str):
+            try:
+                parsed = json.loads(lead_info)
+                formatted_lead = (
+                    self._format_lead_info(parsed) if isinstance(parsed, dict) else lead_info
+                )
+            except ValueError:
+                formatted_lead = lead_info
+        else:
+            formatted_lead = self._format_lead_info(lead_info)
 
         prompt = f"""Lead information:
-{self._format_lead_info(lead_info)}
+{formatted_lead}
 
 Analyze this lead and provide:
 1. Qualification score (1-10, where 10 = perfect fit)

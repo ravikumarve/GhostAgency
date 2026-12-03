@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/brutalist.css?v=2">
+    <link rel="stylesheet" href="/static/css/brutalist.css?v=3">
 </head>
 <body class="landing-page">
 
@@ -62,12 +62,12 @@
                     <div class="term-dot"></div>
                 </div>
                 <div class="term-body">
-                    <div class="term-comment"># Deploy a customer support agent for a client</div>
-                    <div><span class="term-cmd">python ghostagency/deploy.py --agent="support"</span></div>
+                    <div class="term-comment"># Bootstrap Ghost Agency &amp; validate the 12-agent registry</div>
+                    <div><span class="term-cmd">python3 init.py --install --seed</span></div>
                     <br>
-                    <div class="term-sys">&gt; Initializing Ghost Registry...</div>
-                    <div class="term-sys">&gt; Loading NVIDIA NIM environment...</div>
-                    <div class="term-success">✓ Support Agent deployed successfully.</div>
+                    <div class="term-sys">&gt; Initializing Ghost Registry (12 agents / 10 squads)...</div>
+                    <div class="term-sys">&gt; Checking provider chain (OpenAI · Anthropic · Gemini · NIM · Ollama)...</div>
+                    <div class="term-success">✓ Support Agent ready on /api/v1/agents/support-tier1/execute</div>
                     <div class="term-comment" style="margin-top: 10px;">Status: Online 24/7</div>
                     <div class="term-comment">Client Billing: Active ($800/mo)</div>
                     <div class="term-comment">Compute Cost: $0.26/day</div>
@@ -259,10 +259,10 @@
             <div class="footer-links">
                 <h5>Resources</h5>
                 <ul>
-                    <li><a href="#">Business Plan</a></li>
-                    <li><a href="#">Developer Guide</a></li>
-                    <li><a href="https://build.nvidia.com">NVIDIA NIM</a></li>
-                    <li><a href="https://ollama.ai">Ollama Local</a></li>
+                    <li><a href="/dashboard">Live Dashboard</a></li>
+                    <li><a href="/api/v1/docs">API Reference</a></li>
+                    <li><a href="https://build.nvidia.com" target="_blank" rel="noreferrer">NVIDIA NIM</a></li>
+                    <li><a href="https://ollama.ai" target="_blank" rel="noreferrer">Ollama Local</a></li>
                 </ul>
             </div>
         </footer>

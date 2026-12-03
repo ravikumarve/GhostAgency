@@ -22,5 +22,9 @@ async def metrics() -> JSONResponse:
     # TODO: Add real metrics
     return JSONResponse(
         status_code=status.HTTP_200_OK,
-        content={"agents_registered": len(AGENT_REGISTRY), "agents_total": TOTAL_AGENTS, "status": "operational"},
+        content={
+            "agents_registered": len(AGENT_REGISTRY),
+            "agents_total": TOTAL_AGENTS,
+            "status": "operational",
+        },
     )

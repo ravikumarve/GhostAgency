@@ -1,4 +1,4 @@
-"""Google Gemini provider — Gemini 1.5 Pro, Gemini 1.5 Flash, and other models."""
+"""Google Gemini provider — Gemini 2.5 Flash, Gemini 2.5 Pro, and other models."""
 
 from __future__ import annotations
 

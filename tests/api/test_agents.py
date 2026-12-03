@@ -1,6 +1,8 @@
 from fastapi import status
 from unittest.mock import patch
 
+from ghostagency.core.agent_registry import AGENT_REGISTRY
+
 
 class TestAgentsEndpoints:
     """Test agents-related endpoints."""
@@ -15,7 +17,7 @@ class TestAgentsEndpoints:
         assert "count" in data
         assert "total" in data
         assert "agents" in data
-        assert data["total"] == 6
+        assert data["total"] == len(AGENT_REGISTRY)
         assert len(data["agents"]) == data["count"]
 
         # Verify agent structure
@@ -75,7 +77,7 @@ class TestAgentsEndpoints:
         }
 
         response = test_client.post(
-            "/api/v1/agents/support-tier1/execute", params=params, headers=test_headers
+            "/api/v1/agents/support-tier1/execute", json=params, headers=test_headers
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -92,7 +94,7 @@ class TestAgentsEndpoints:
 
         response = test_client.post(
             "/api/v1/agents/nonexistent-agent/execute",
-            params=params,
+            json=params,
             headers=test_headers,
         )
 
@@ -104,7 +106,7 @@ class TestAgentsEndpoints:
         params = {"client_name": "TestCo"}  # Missing 'input'
 
         response = test_client.post(
-            "/api/v1/agents/support-tier1/execute", params=params, headers=test_headers
+            "/api/v1/agents/support-tier1/execute", json=params, headers=test_headers
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
@@ -117,7 +119,7 @@ class TestAgentsEndpoints:
             params = {"input": "Test input"}
             response = test_client.post(
                 "/api/v1/agents/support-tier1/execute",
-                params=params,
+                json=params,
                 headers=test_headers,
             )
 
@@ -125,31 +127,30 @@ class TestAgentsEndpoints:
         assert response.status_code >= status.HTTP_400_BAD_REQUEST
 
     def test_execute_agent_with_knowledge_base(
-        self, test_client, test_headers, mock_auth, mock_agent_execution
+        self, test_client, test_headers, mock_auth, tmp_path
     ):
-        """Test executing agent with knowledge base path."""
-        params = {
-            "input": "What's my order status?",
-            "client_name": "TestCo",
-            "knowledge_base_path": "/path/to/kb",
-        }
+        """A real knowledge-base file is loaded and the call succeeds."""
+        kb = tmp_path / "kb.txt"
+        kb.write_text("Return policy: 30 days, no questions asked.")
 
         response = test_client.post(
-            "/api/v1/agents/support-tier1/execute", params=params, headers=test_headers
+            "/api/v1/agents/support-tier1/execute",
+            json={"input": "What's my order status?", "client_name": "TestCo",
+                  "knowledge_base_path": str(kb)},
+            headers=test_headers,
         )
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["result"] == "Mocked agent response"
+        assert response.json()["result"] == "Mocked agent response"
 
     def test_execute_agent_default_client_name(
         self, test_client, test_headers, mock_auth, mock_agent_execution
     ):
         """Test executing agent with default client name."""
-        params = {"input": "极Test input"}  # client_name defaults to "default-client"
+        params = {"input": "Test input"}  # client_name defaults to "default-client"
 
         response = test_client.post(
-            "/api/v1/agents/support-tier1/execute", params=params, headers=test_headers
+            "/api/v1/agents/support-tier1/execute", json=params, headers=test_headers
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -157,14 +158,19 @@ class TestAgentsEndpoints:
         assert data["client"] == "default-client"
 
     def test_agent_execution_error_handling(self, test_client, test_headers, mock_auth):
-        """Test error handling when agent execution fails."""
-        with patch("ghostagency.core.base_agent.AIAgent.primary_action") as mock:
-            mock.side_effect = Exception("Agent execution failed")
+        """An agent that raises must become a 500, not a 200 with a stack trace."""
 
-            params = {"input": "Test input"}
+        class ExplodingAgent:
+            def __init__(self, client_name, knowledge_base_path=None, model=None):
+                pass
+
+            def primary_action(self, input, **kwargs):
+                raise RuntimeError("Agent execution failed")
+
+        with patch("ghostagency.api.routes.agents.get_agent", return_value=ExplodingAgent):
             response = test_client.post(
                 "/api/v1/agents/support-tier1/execute",
-                params=params,
+                json={"input": "Test input"},
                 headers=test_headers,
             )
 

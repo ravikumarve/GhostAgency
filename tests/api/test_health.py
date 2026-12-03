@@ -1,4 +1,5 @@
 from fastapi import status
+from ghostagency.core.agent_registry import AGENT_REGISTRY
 
 
 class TestHealthEndpoints:
@@ -31,7 +32,7 @@ class TestHealthEndpoints:
         assert "agents_registered" in data
         assert "agents_total" in data
         assert "status" in data
-        assert data["agents_total"] == 6
+        assert data["agents_total"] == len(AGENT_REGISTRY)
 
     def test_metrics_endpoint_no_auth_required(self, test_client):
         """Test that metrics endpoint doesn't require authentication."""

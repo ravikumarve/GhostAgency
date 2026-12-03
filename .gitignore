@@ -75,3 +75,10 @@ webpages/
 .opencode/
 .ruff_cache/
 opencode.json
+
+# launch-layer reports (redacted support bundles)
+.launch/
+
+# Cloudflare Workers staging
+.cf-out/
+.wrangler/

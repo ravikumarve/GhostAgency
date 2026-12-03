@@ -19,13 +19,20 @@ class ContentSocialMediaAgent(AIAgent):
         self,
         client_name: str,
         brand_voice_path: Optional[str] = None,
+        knowledge_base_path: Optional[str] = None,
         model: Optional[str] = None,
     ) -> None:
-        super().__init__(client_name, None, model)
+        super().__init__(client_name, knowledge_base_path, model)
         self.brand_voice = self._load_file(brand_voice_path) if brand_voice_path else ""
 
-    def primary_action(self, platform: str, topic: str, style: str = "engaging") -> str:
+    def primary_action(
+        self, platform: str, topic: str = "", style: str = "engaging", **kwargs: str
+    ) -> str:
         """Create a social media post for the specified platform."""
+        if not topic:
+            # Single-string invocation (e.g. REST API execute endpoint): treat first arg as topic.
+            topic = platform
+            platform = kwargs.get("platform", "linkedin")
 
         platform_guidelines = self._get_platform_guidelines(platform)
 

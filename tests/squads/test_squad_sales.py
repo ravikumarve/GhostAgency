@@ -15,9 +15,13 @@ def agent():
 
 
 @pytest.fixture
-def mock_nim():
-    """Patch NIMClient.complete to return a canned response."""
-    with patch("ghostagency.integrations.nim_client.NIMClient.complete") as m:
+def mock_llm():
+    """Patch the LLM seam with a canned response.
+
+    The seam, not the provider: the suite must pass with whatever LLM_PROVIDER
+    the buyer has in .env.
+    """
+    with patch("ghostagency.core.base_agent.AIAgent._call_llm") as m:
         m.return_value = (
             "Qualification score: 8/10. "
             "Positive: Strong interest in AI. Next action: Schedule demo."
@@ -26,7 +30,7 @@ def mock_nim():
 
 
 class TestSalesQualificationAgent:
-    def test_primary_action_returns_string(self, agent, mock_nim):
+    def test_primary_action_returns_string(self, agent, mock_llm):
         """Test that primary_action returns a string response."""
         lead_info = {"name": "John", "company": "TestCo", "interest": "AI solutions"}
         result = agent.primary_action(lead_info)
@@ -48,7 +52,7 @@ class TestSalesQualificationAgent:
             result = agent.primary_action(lead_info)
         assert isinstance(result, str)  # Must not raise
 
-    def test_logs_written_on_interaction(self, agent, mock_nim):
+    def test_logs_written_on_interaction(self, agent, mock_llm):
         """Test that interactions are logged."""
         # Mock the logger to avoid file system operations
         with patch.object(agent.logger, "info") as mock_log:
@@ -58,7 +62,7 @@ class TestSalesQualificationAgent:
             # Check that logger was called
             mock_log.assert_called_once()
 
-    def test_draft_followup_email_returns_string(self, agent, mock_nim):
+    def test_draft_followup_email_returns_string(self, agent, mock_llm):
         """Test that draft_followup_email returns a string."""
         email = agent.draft_followup_email("John", "TestCo", "Interested in AI")
         assert isinstance(email, str) and len(email) > 0

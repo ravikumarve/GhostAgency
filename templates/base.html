@@ -4,26 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Ghost Agency{% endblock %}</title>
-    
+
     <!-- Archivo Black, Work Sans, Space Mono, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;700&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="/static/css/brutalist.css">
-    <script src="/static/js/brutalist.js" defer></script>
+
+    <link rel="stylesheet" href="/static/css/brutalist.css?v=3">
+    <script src="/static/js/brutalist.js?v=3" defer></script>
     {% block head %}{% endblock %}
 </head>
 <body>
     <header>
         <div class="header-grid">
-            <h1 class="logo">GHOST AGENCY</h1>
+            <a href="/" class="logo">GHOST AGENCY</a>
             <nav>
-                <a href="/dashboard" class="nav-link">DASHBOARD</a>
-                <a href="/agents" class="nav-link">AGENTS</a>
-                <a href="/clients" class="nav-link">CLIENTS</a>
-                <a href="/stats" class="nav-link">STATS</a>
-                <a href="/settings" class="nav-link">SETTINGS</a>
+                {% set p = request.url.path if request else '' %}
+                <a href="/dashboard" class="nav-link {% if p == '/dashboard' %}active{% endif %}">DASHBOARD</a>
+                <a href="/agents" class="nav-link {% if p.startswith('/agents') %}active{% endif %}">AGENTS</a>
+                <a href="/clients" class="nav-link {% if p.startswith('/clients') %}active{% endif %}">CLIENTS</a>
+                <a href="/stats" class="nav-link {% if p.startswith('/stats') %}active{% endif %}">STATS</a>
+                <a href="/settings" class="nav-link {% if p.startswith('/settings') %}active{% endif %}">SETTINGS</a>
             </nav>
         </div>
     </header>
@@ -34,10 +35,10 @@
 
     <footer>
         <div class="footer-grid">
-            <span>{{ online_agents }} AGENTS ONLINE</span>
+            <span><span data-online-count>{{ online_agents|default(12) }}</span> AGENTS ONLINE</span>
             <div>
                 <span>{% block footer_extra %}{% endblock %}</span>
-                <button class="btn ml-1" onclick="toggleDarkMode()">DARK MODE</button>
+                <button type="button" id="theme-toggle-btn" class="btn ml-1" onclick="toggleDarkMode()">LIGHT MODE</button>
             </div>
         </div>
     </footer>

@@ -1,0 +1,236 @@
+{
+  "product": "GhostAgency",
+  "note": "Gate 6 from STANDARD.md. 'expect' lists the files a correct answer may come from; the copilot passes if a listed file is a top-3 hit. 'idk' means the only honest answer is 'not in the docs \u2014 run doctor', and it passes only when nothing scores above the floor.",
+  "questions": [
+    {
+      "n": 1,
+      "q": "how do i install this",
+      "expect": [
+        "README.md"
+      ]
+    },
+    {
+      "n": 2,
+      "q": "which python version do i need",
+      "expect": [
+        "README.md",
+        "launch_layer.json"
+      ]
+    },
+    {
+      "n": 3,
+      "q": "how do i start the api server",
+      "expect": [
+        "README.md"
+      ]
+    },
+    {
+      "n": 4,
+      "q": "how do i run it without an api key",
+      "expect": [
+        "README.md",
+        "TROUBLESHOOTING.md"
+      ]
+    },
+    {
+      "n": 5,
+      "q": "it says port already in use",
+      "expect": [
+        "TROUBLESHOOTING.md"
+      ]
+    },
+    {
+      "n": 6,
+      "q": "ollama error status 404",
+      "expect": [
+        "TROUBLESHOOTING.md"
+      ]
+    },
+    {
+      "n": 7,
+      "q": "i changed my api key in env and nothing changed",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 8,
+      "q": "how do i add an agent",
+      "expect": [
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 9,
+      "q": "how do i add a new squad",
+      "expect": [
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 10,
+      "q": "how do i switch to anthropic",
+      "expect": [
+        "DEVELOPING.md",
+        ".env.example",
+        "README.md"
+      ]
+    },
+    {
+      "n": 11,
+      "q": "what does GHOST_MOCK_AI do",
+      "expect": [
+        ".env.example",
+        "TROUBLESHOOTING.md"
+      ]
+    },
+    {
+      "n": 12,
+      "q": "how do i run the tests",
+      "expect": [
+        "DEVELOPING.md",
+        "README.md",
+        "TROUBLESHOOTING.md",
+        "launch_layer.json"
+      ]
+    },
+    {
+      "n": 13,
+      "q": "it returns 401 invalid or expired license key",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 14,
+      "q": "execute endpoint returns 422 unprocessable entity",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 15,
+      "q": "rate limit exceeded 429",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        ".env.example",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 16,
+      "q": "where do the agent logs go",
+      "expect": [
+        "DEVELOPING.md",
+        "README.md"
+      ]
+    },
+    {
+      "n": 17,
+      "q": "how many agents are there",
+      "expect": [
+        "README.md"
+      ]
+    },
+    {
+      "n": 18,
+      "q": "how do i run several clients with separate logs",
+      "expect": [
+        "README.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 19,
+      "q": "knowledge base not found",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 20,
+      "q": "how do i validate the agent registry",
+      "expect": [
+        "DEVELOPING.md",
+        "README.md"
+      ]
+    },
+    {
+      "n": 21,
+      "q": "how do i change the requests per minute limit",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        ".env.example"
+      ]
+    },
+    {
+      "n": 22,
+      "q": "what is the api prefix",
+      "expect": [
+        "DEVELOPING.md",
+        "README.md"
+      ]
+    },
+    {
+      "n": 23,
+      "q": "how do i reset the settings database",
+      "expect": [
+        "TROUBLESHOOTING.md"
+      ]
+    },
+    {
+      "n": 24,
+      "q": "what does doctor.py check",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "README.md"
+      ]
+    },
+    {
+      "n": 25,
+      "q": "no module named ghostagency",
+      "expect": [
+        "TROUBLESHOOTING.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 26,
+      "q": "how much should i charge a client per agent",
+      "expect": [
+        "GHOST_AGENCY.md",
+        "README.md"
+      ]
+    },
+    {
+      "n": 27,
+      "q": "which agents are in the support squad",
+      "expect": [
+        "README.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 28,
+      "q": "do i need a database server",
+      "expect": [
+        "README.md",
+        "DEVELOPING.md"
+      ]
+    },
+    {
+      "n": 29,
+      "q": "how do i deploy it to kubernetes with an ingress controller",
+      "expect": "idk"
+    },
+    {
+      "n": 30,
+      "q": "how do i enable saml single sign on for my customers",
+      "expect": "idk"
+    }
+  ]
+}

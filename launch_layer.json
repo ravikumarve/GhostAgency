@@ -1,0 +1,197 @@
+{
+  "product": "GhostAgency",
+  "version": "1.0.0",
+  "requires_python": "3.10",
+  "required_files": [
+    "README.md",
+    "LICENSE",
+    "requirements.txt",
+    ".env.example",
+    "pyproject.toml",
+    "Dockerfile",
+    "render.yaml"
+  ],
+  "env_file": ".env",
+  "env_example": ".env.example",
+  "env_required": [],
+  "env_any_of": [
+    [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "NIM_API_KEY",
+      "GHOST_MOCK_AI"
+    ]
+  ],
+  "env_optional": [
+    "GHOST_MAX_RETRIES",
+    "GHOST_LOG_DIR",
+    "LLM_PROVIDER",
+    "LLM_MODEL"
+  ],
+  "ports": [
+    8000
+  ],
+  "binaries": [],
+  "deploy": [
+    "render.yaml",
+    "Dockerfile",
+    "wrangler.jsonc"
+  ],
+  "health_url": "http://127.0.0.1:8000/api/v1/health",
+  "commands": {
+    "api": "PYTHONPATH=. .venv/bin/python -m uvicorn ghostagency.api.main:app --port 8000",
+    "demo": "PYTHONPATH=. GHOST_MOCK_AI=true .venv/bin/python ghostagency/demo/run_demo.py",
+    "tests": ".venv/bin/python -m pytest -q",
+    "copilot": "python3 copilot/copilot.py \"how do i add an agent\""
+  },
+  "init": {
+    "env": [
+      {
+        "source": ".env.example",
+        "target": ".env",
+        "generate": [],
+        "prompt": [
+          {
+            "key": "OPENAI_API_KEY",
+            "label": "Provider key \u2014 OpenAI (or any OpenAI-compatible endpoint via OPENAI_BASE_URL)",
+            "hint": "https://platform.openai.com/api-keys",
+            "secret": true,
+            "required": false
+          },
+          {
+            "key": "GEMINI_API_KEY",
+            "label": "Provider key \u2014 Google Gemini (free tier)",
+            "hint": "https://aistudio.google.com/apikey",
+            "secret": true,
+            "required": false
+          },
+          {
+            "key": "ANTHROPIC_API_KEY",
+            "label": "Provider key \u2014 Anthropic Claude (optional)",
+            "hint": "https://console.anthropic.com/settings/keys",
+            "secret": true,
+            "required": false
+          }
+        ],
+        "defaults": {
+          "LLM_PROVIDER": "openai",
+          "LLM_MODEL": "gpt-4o",
+          "GHOST_MOCK_AI": "false",
+          "GHOST_LOG_DIR": "logs"
+        },
+        "prune_providers": {
+          "key": "LLM_PROVIDER",
+          "order": [
+            "openai",
+            "anthropic",
+            "gemini",
+            "nim",
+            "ollama"
+          ],
+          "map": {
+            "openai": "OPENAI_API_KEY",
+            "anthropic": "ANTHROPIC_API_KEY",
+            "gemini": "GEMINI_API_KEY",
+            "nim": "NIM_API_KEY",
+            "ollama": "OLLAMA_URL"
+          },
+          "mode": "single",
+            "model": {
+              "key": "LLM_MODEL",
+              "map": {
+                "openai": "gpt-4o",
+                "anthropic": "claude-sonnet-4-20250514",
+                "gemini": "gemini-2.5-flash",
+                "nim": "z-ai/glm-5.1",
+                "ollama": "phi3:mini"
+              }
+            }
+        }
+      }
+    ],
+    "install": [
+      {
+        "name": "venv",
+        "cwd": ".",
+        "command": [
+          "python3",
+          "-m",
+          "venv",
+          ".venv"
+        ],
+        "skip_if_exists": ".venv"
+      },
+      {
+        "name": "deps",
+        "cwd": ".",
+        "command": [
+          ".venv/bin/pip",
+          "install",
+          "-q",
+          "-r",
+          "requirements.txt"
+        ]
+      }
+    ],
+    "seed": {
+      "name": "agent registry check",
+      "cwd": ".",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "ghostagency.scripts.validate_registry"
+      ],
+      "env": {
+        "PYTHONPATH": "."
+      }
+    },
+    "run": [
+      {
+        "name": "api",
+        "cwd": ".",
+        "command": [
+          ".venv/bin/python",
+          "-m",
+          "uvicorn",
+          "ghostagency.api.main:app",
+          "--port",
+          "8000"
+        ],
+        "url": "http://127.0.0.1:8000/api/v1/health"
+      },
+      {
+        "name": "demo",
+        "cwd": ".",
+        "command": [
+          ".venv/bin/python",
+          "ghostagency/demo/run_demo.py"
+        ],
+        "url": null
+      }
+    ]
+  },
+  "exclude": [
+    "AGENTS.md",
+    "GAM.md",
+    "GAO.md",
+    "GH-5.md",
+    "ACQUIRE_REQUIREMENTS.md",
+    "ACQUIRE_ROADMAP.md",
+    "opencode.json",
+    "nohup.out",
+    ".coverage",
+    "coverage.xml",
+    "data",
+    "logs",
+    "dist",
+    ".opencode",
+    "install.sh.bak",
+    "webpages"
+  ],
+  "mock_fallback": {
+    "key": "GHOST_MOCK_AI",
+    "value": "true",
+    "message": "no provider key \u2014 GHOST_MOCK_AI=true, so the demo and dashboard run with canned answers"
+  }
+}

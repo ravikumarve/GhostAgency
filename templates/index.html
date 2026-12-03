@@ -10,11 +10,11 @@
         <div class="card-header">AGENT STATUS</div>
         <div class="data-grid">
             <span class="data-label">TOTAL:</span>
-            <span class="data-value">{{ total_agents }}</span>
+            <span class="data-value" data-agent-count>{{ total_agents }}</span>
             <span class="data-label">ONLINE:</span>
-            <span class="status status-online">{{ online_agents }}</span>
+            <span class="status status-online" data-online-count>{{ online_agents }}</span>
             <span class="data-label">OFFLINE:</span>
-            <span class="status status-offline">{{ offline_agents }}</span>
+            <span class="status status-offline" data-offline-count>{{ offline_agents }}</span>
         </div>
     </div>
 
@@ -59,19 +59,57 @@
     <div class="card">
         <div class="card-header">SYSTEM HEALTH</div>
         <div class="data-grid">
-            <span class="data-label">NIM CONNECTION:</span>
-            <span class="status status-online">OK</span>
-            <span class="data-label">OLLAMA FALLBACK:</span>
-            <span class="status status-online">READY</span>
+            <span class="data-label">PRIMARY PROVIDER:</span>
+            <span class="status status-online">{{ system_health.provider if system_health else 'OPENAI' }}</span>
+            <span class="data-label">MOCK MODE:</span>
+            {% if system_health and system_health.mock_mode %}
+            <span class="status status-warning">ENABLED</span>
+            {% else %}
+            <span class="status status-online">LIVE</span>
+            {% endif %}
             <span class="data-label">DATABASE:</span>
-            <span class="status status-online">CONNECTED</span>
+            <span class="status status-online">{{ system_health.database if system_health else 'CONNECTED' }}</span>
             <span class="data-label">LOG FILES:</span>
-            <span class="status status-warning">2.1GB</span>
+            <span class="status status-online">{{ system_health.log_size if system_health else '0 B' }}</span>
         </div>
-        <div class="mt-1">
-            <button class="btn btn-blue">VIEW LOGS</button>
-            <button class="btn btn-red">CLEANUP</button>
+        <div class="mt-1 flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-blue" onclick="openLogsModal()">VIEW LOGS</button>
+            <a href="/settings" class="btn">CONFIGURE</a>
+            <a href="/api/v1/docs" class="btn">API DOCS</a>
         </div>
     </div>
 </div>
+
+<!-- Logs Modal -->
+<div id="logs-modal" class="ga-modal" hidden>
+    <div class="ga-modal-backdrop" onclick="closeModal('logs-modal')"></div>
+    <div class="ga-modal-dialog card">
+        <div class="flex-between mb-1">
+            <div class="card-header" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">RECENT AUDIT LOGS</div>
+            <button type="button" class="btn" onclick="closeModal('logs-modal')">CLOSE</button>
+        </div>
+        <pre id="logs-viewer-body" class="ga-code-box">Loading logs...</pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function openLogsModal() {
+    openModal('logs-modal');
+    const pre = document.getElementById('logs-viewer-body');
+    pre.textContent = 'Loading logs...';
+    try {
+        const res = await fetch('/dashboard/logs');
+        const data = await res.json();
+        if (!data.entries || data.entries.length === 0) {
+            pre.textContent = 'No log entries yet (total size: ' + (data.log_size || '0 B') + '). Run an agent on /agents to create structured audit logs.';
+            return;
+        }
+        pre.textContent = JSON.stringify(data.entries, null, 2);
+    } catch (err) {
+        pre.textContent = 'Failed to fetch logs: ' + err.message;
+    }
+}
+</script>
 {% endblock %}

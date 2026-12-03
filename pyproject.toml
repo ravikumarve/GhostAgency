@@ -33,3 +33,9 @@ line-length = 100
 [tool.flake8]
 max-line-length = 100
 exclude = [".venv", "__pycache__"]
+
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+ignore_missing_imports = true
+disable_error_code = ["import-untyped"]

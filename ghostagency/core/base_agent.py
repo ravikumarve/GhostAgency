@@ -4,7 +4,7 @@ import os
 from abc import ABC, abstractmethod
 
 from ghostagency.core import settings_db
-from ghostagency.core.config import DEFAULT_MODEL
+from ghostagency.core.config import DEFAULT_MODEL, GHOST_MOCK_AI
 from ghostagency.core.logger import get_logger
 from ghostagency.integrations.llm_client import get_llm_client
 
@@ -31,11 +31,12 @@ class AIAgent(ABC):
         self.client_name = client_name
         self.model = model or DEFAULT_MODEL
         self.conversation_history: list[dict] = []
-        self.knowledge_base: str = self._load_kb(knowledge_base_path)
+        # logger first: if the knowledge base fails to load we still want to log it
         self.logger = get_logger(self.agent_slug, client_name)
+        self.knowledge_base: str = self._load_kb(knowledge_base_path)
 
     @abstractmethod
-    def primary_action(self, input: str, **kwargs) -> str:
+    def primary_action(self, *args, **kwargs) -> str:
         """The main capability of this agent. Must be implemented."""
         ...
 
@@ -55,10 +56,14 @@ class AIAgent(ABC):
         The provider factory chains through available providers
         (OpenAI → Anthropic → Gemini → NIM → Ollama) on connection failure.
         """
-        # Check mock mode from settings DB first, then env var
-        mock_mode = settings_db.get_bool("ghost_mock_ai") or False
+        # Mock mode: the Settings toggle wins, then .env, so a buyer can prove
+        # the whole pipeline runs before spending a cent on an API key.
+        mock_mode = settings_db.get_bool("ghost_mock_ai", default=GHOST_MOCK_AI)
         if mock_mode:
-            return f"[MOCK] Response for: {prompt[:50]}"
+            return (
+                "[MOCK] Ghost Agency is in mock mode, so no model was called. "
+                "Set GHOST_MOCK_AI=false in .env and add a provider key to get real answers."
+            )
 
         client = get_llm_client(model=model or self.model)
         return client.complete(prompt, system=self.get_role_prompt())
